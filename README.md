@@ -46,7 +46,7 @@
 
 | 三维·正面（顶面，V1.1） | 三维·背面（底面） |
 |---|---|
-| ![正面](images/pcb_3d_top.png) | ![背面](images/pcb_3d_bottom.png) |
+| ![正面](images/pcb_top_v2.png) | ![背面](images/pcb_3d_bottom.png) |
 
 原理图全图：
 
@@ -234,4 +234,5 @@ ia, ib, ic, id, iq, du, dv, dw
 > 变更说明：本项目早期提交（`2c7f420` ~ `c24f32b`）曾以 MIT 发布，自本次提交起改为 GPL-3.0。使用旧版本仍受 MIT 约束。
 
 欢迎 Issue / PR。如果这个项目对你有帮助，点个 ⭐ 就是最好的支持。
+
 
