@@ -41,6 +41,8 @@
 | 输入 | 24 V DC，XT30PW(2+2) 输入 / 级联 + XT30PW 电机输出，SMAJ40CA TVS，母线分压 34.8 k / 4.99 k |
 | 调试 | GH1.25-4P 的 SWD（3V3 / SWDIO / SWCLK / GND），板载红绿 LED |
 
+**立创开源广场（OSHWHub）**：https://oshwhub.com/leonard12/project_yzluzlbd —— 在线看原理图 / BOM / 3D 模型，支持一键克隆工程。
+
 硬件工程文件：[`4310电机驱动板.epro2`](4310电机驱动板.epro2)（嘉立创 EDA 专业版工程，含原理图 + PCB，可直接打开或导出 Gerber / BOM）。
 不想装 EDA 的话，直接看导出的 PDF：[`4310电机驱动板.pdf`](4310电机驱动板.pdf)（原理图 / PCB / BOM / 装配图，共 7 页）。
 
@@ -234,6 +236,7 @@ ia, ib, ic, id, iq, du, dv, dw
 > 变更说明：本项目早期提交（`2c7f420` ~ `c24f32b`）曾以 MIT 发布，自本次提交起改为 GPL-3.0。使用旧版本仍受 MIT 约束。
 
 欢迎 Issue / PR。如果这个项目对你有帮助，点个 ⭐ 就是最好的支持。
+
 
 
 
