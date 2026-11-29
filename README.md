@@ -225,7 +225,7 @@ ia, ib, ic, id, iq, du, dv, dw
 - ⚠️ 分发时必须提供完整源码，并保留版权声明与协议副本
 - ❌ 不允许把本项目的代码/设计拿去做**闭源的商业产品**
 
-**商业授权**：如果你需要在闭源产品中使用（不想公开自己的修改），可以联系作者单独获取商业授权 —— 提 [Issue](https://github.com/Leonard12358/4310Driver/issues) 或通过 GitHub 私信 [@Leonard12358](https://github.com/Leonard12358)。
+**商业授权**：如果你需要在闭源产品中使用（不想公开自己的修改），可以联系作者单独获取商业授权 —— 提 [Issue](https://github.com/lindong-wang/4310Driver/issues) 或通过 GitHub 私信 [@lindong-wang](https://github.com/lindong-wang)。
 
 第三方组件遵循其原始许可：STM32 HAL / CMSIS 为 ST 与 ARM 的 BSD-3-Clause，CMSIS-DSP 预编译库见 `Middlewares/Third_Party/ARM/DSP/LICENSE.txt`。
 
@@ -234,5 +234,6 @@ ia, ib, ic, id, iq, du, dv, dw
 > 变更说明：本项目早期提交（`2c7f420` ~ `c24f32b`）曾以 MIT 发布，自本次提交起改为 GPL-3.0。使用旧版本仍受 MIT 约束。
 
 欢迎 Issue / PR。如果这个项目对你有帮助，点个 ⭐ 就是最好的支持。
+
 
 
