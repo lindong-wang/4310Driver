@@ -1,0 +1,17 @@
+# 统一换行符，但下面这些是二进制，绝对不要做文本转换
+* text=auto
+
+*.pdf   binary
+*.webp  binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.epro2 binary
+*.epru  binary
+*.zip   binary
+*.lib   binary
+*.a     binary
+*.hex   binary
+*.axf   binary
+*.bin   binary

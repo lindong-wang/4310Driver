@@ -1,0 +1,38 @@
+# ---------- Keil MDK 编译产物 ----------
+MDK-ARM/4310Driver/
+MDK-ARM/*.log
+MDK-ARM/dis.txt
+MDK-ARM/*.uvguix.*
+*.bak
+*.dep
+*.crf
+*.o
+*.d
+*.axf
+*.hex
+*.lst
+*.map
+*.lnp
+*.sct
+*.htm
+*.iex
+
+# ---------- STM32CubeMX ----------
+.mxproject
+
+# ---------- Python ----------
+__pycache__/
+*.pyc
+tools/out/
+
+# ---------- 临时/备份 ----------
+.view/
+.backup_original/
+*.tmp
+
+# ---------- 编辑器 / 系统 ----------
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
