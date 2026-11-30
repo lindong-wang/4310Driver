@@ -27,6 +27,7 @@
 #include "MT6701.h"
 #include "fdcan.h"
 #include <math.h>
+#include <stdio.h>
 
 /* ==========================================================================
  * 电流环 / 外环
@@ -51,6 +52,14 @@ extern uint16_t ADC1_REGULAR[2];
 
 /* 控制模式由 fdcan.c 修改 */
 extern uint8_t  ctrl_mode;
+
+/* ==================== 参数辨识（模式 7）缓冲区 ==================== */
+#define IDENT_MAX   2048u
+#define DBG_TRACE   0        /* 1=串口输出角度/速度调试信息（10Hz） */
+volatile float    ident_buf[IDENT_MAX];
+volatile uint16_t ident_len    = 0;
+volatile uint8_t  ident_active = 0;
+/* ================================================================== */
 extern float    target_position;
 extern float    target_speed;
 
@@ -125,7 +134,7 @@ void Bus_Volt_Sample(void)
     if (HAL_ADC_PollForConversion(&hadc2, 2) == HAL_OK)
     {
         uint16_t raw = (uint16_t)HAL_ADC_GetValue(&hadc2);
-        bus_volt_filtered = (float)raw * 3.3f / 4095.0f * 21.1f;   /* 分压比实测: 23V -> 1.089V */
+        bus_volt_filtered = (float)raw * 3.3f / 4095.0f * 7.974f;  /* 原理图 R10/R12 = 34.8k/4.99k，实测 12.5V 时读数正确 */
     }
 }
 
@@ -223,6 +232,18 @@ static void Motor_OuterLoop(void)
     Speed = d_angle / 0.001f;
     Filter_Speed = Low_Pass_Filter(Speed, Filter_Speed, SPEED_ALPHA);
 
+#if DBG_TRACE
+  {
+    static uint16_t s_dbg = 0;
+    if (++s_dbg >= 100u)
+    {
+      s_dbg = 0;
+      printf("@P=%.2f T=%.2f S=%.2f Id=%.2f Iq=%.2f\r\n",
+             Motor_Angle, target_position, Filter_Speed, FOC.Id, FOC.Iq);
+    }
+  }
+#endif
+
     /* ---- 开环 / 闭环切换（ctrl_mode 可能被 CAN 在线修改）---- */
     if (ctrl_mode == 5)
     {
@@ -290,6 +311,7 @@ static void Motor_OuterLoop(void)
     }
 
     FOC_SetIdq(Target_d, iq_ref);
+
 }
 
 /* ==========================================================================
@@ -311,6 +333,13 @@ void HAL_ADCEx_InjectedConvCpltCallback(ADC_HandleTypeDef* hadc)
     iA_raw = (float)((int32_t)r1 - (int32_t)iA_offset) * ADC_AMP_PER_LSB;
     iB_raw = (float)((int32_t)r2 - (int32_t)iB_offset) * ADC_AMP_PER_LSB;
     iC_raw = (float)((int32_t)r3 - (int32_t)iC_offset) * ADC_AMP_PER_LSB;
+
+    /* ==== 参数辨识：20kHz 原始采样捕获（见 Ident_Run）==== */
+    if (ident_active && (ident_len < IDENT_MAX))
+    {
+        ident_buf[ident_len++] = iA_raw;
+    }
+
 
     /* 编码器：每 2 次中断读一次(10kHz)，阻塞约 6us，必须在 foc_enable 判断之前
        执行，否则对齐阶段拿不到角度。                                        */
@@ -715,3 +744,122 @@ void HAL_ADC_MspDeInit(ADC_HandleTypeDef* adcHandle)
 
 /* USER CODE END 1 */
 
+/* ========================================================================== */
+/*  参数辨识（模式 7）                                                         */
+/*  1) 电压矢量固定在 α 轴，转子被吸住后不动（无转矩）                          */
+/*  2) 记录稳态电流 -> R = V / I                                               */
+/*  3) 阶跃电压，20kHz 采集上升沿 -> 时间常数 τ -> L = R * τ                    */
+/*  全过程电流上限约 0.3~0.4A，结束后 PWM 关闭                                */
+/* ========================================================================== */
+void Ident_Run(void)
+{
+    float du, dv, dw;
+    float vbus, v_al, v_step, vpu;
+    float sum, i_align, i_steady, r_pre, tau, R, L;
+    uint32_t i;
+    uint16_t n, idx63 = 0;
+
+    foc_enable = 0;                     /* 中断只采样，不控制 */
+
+    vbus = FOC.Vbus;
+    if (vbus < 6.0f)
+    {
+        printf("\r\n[IDENT] ABORT: Vbus %.2fV\r\n", vbus);
+        return;
+    }
+
+    /* ---- 1) 对齐 ---- */
+    vpu = 0.020f;                       /* 约 0.25V */
+    v_al = vpu * vbus;
+    SVPWM_Set_Duty(vpu, 0.0f, 0.0f, &du, &dv, &dw);
+    PWM_Set_Compare(du, dv, dw);
+    HAL_Delay(1500);
+
+    /* ---- 2) 对齐后的稳态电流 ---- */
+    ident_len = 0; ident_active = 1;
+    HAL_Delay(30);
+    ident_active = 0;
+    n = ident_len;
+    sum = 0.0f;
+    for (i = 0; i < n; i++) sum += ident_buf[i];
+    i_align = (n > 0) ? (sum / (float)n) : 0.0f;
+
+    printf("\r\n[IDENT] Vbus=%.2fV align V=%.3fV I=%.4fA n=%u\r\n",
+           vbus, v_al, i_align, (unsigned)n);
+
+    if ((fabsf(i_align) < 0.005f) || (fabsf(i_align) > 0.40f))
+    {
+        PWM_Set_Compare(0.5f, 0.5f, 0.5f);
+        FOC_Stop();
+        printf("[IDENT] ABORT: align current out of range\r\n");
+        return;
+    }
+
+    /* ---- 3) 按初测电阻选阶跃电压（目标 0.30A，范围 0.5~1.2V）---- */
+    r_pre  = v_al / fabsf(i_align);
+    v_step = 0.30f * r_pre;
+    if (v_step < 0.50f) v_step = 0.50f;
+    if (v_step > 1.20f) v_step = 1.20f;
+    vpu = v_step / vbus;
+
+    printf("[IDENT] R_pre=%.3f ohm -> Vstep=%.3fV (pu=%.4f)\r\n", r_pre, v_step, vpu);
+
+    /* ---- 4) 阶跃 + 采集 30ms @20kHz ---- */
+    ident_len = 0; ident_active = 1;
+    SVPWM_Set_Duty(vpu, 0.0f, 0.0f, &du, &dv, &dw);
+    PWM_Set_Compare(du, dv, dw);
+    HAL_Delay(30);
+    ident_active = 0;
+
+    /* ---- 5) 关输出 ---- */
+    PWM_Set_Compare(0.5f, 0.5f, 0.5f);
+    FOC_Stop();
+
+    n = ident_len;
+    if (n < 400u)
+    {
+        printf("[IDENT] ABORT: samples=%u\r\n", (unsigned)n);
+        return;
+    }
+
+    /* ---- 6) 稳态电流（最后 200 点 = 10ms）---- */
+    sum = 0.0f;
+    for (i = (uint32_t)n - 200u; i < n; i++) sum += ident_buf[i];
+    i_steady = sum / 200.0f;
+
+    if (fabsf(i_steady) < 0.02f)
+    {
+        printf("[IDENT] ABORT: Isteady=%.4fA\r\n", i_steady);
+        return;
+    }
+
+    R = v_step / fabsf(i_steady);
+
+    /* ---- 7) 63.2% 上升时间 -> τ -> L ---- */
+    {
+        float thr = 0.632f * fabsf(i_steady);
+        for (i = 0; i < n; i++)
+        {
+            if (fabsf(ident_buf[i]) >= thr) { idx63 = (uint16_t)i; break; }
+        }
+    }
+    /* 线性插值，把 50us 的采样分辨率细化到微秒级 */
+    if ((idx63 > 0u) && (idx63 < n))
+    {
+        float y0 = fabsf(ident_buf[idx63 - 1]);
+        float y1 = fabsf(ident_buf[idx63]);
+        float th = 0.632f * fabsf(i_steady);
+        float frac = (y1 > y0) ? ((th - y0) / (y1 - y0)) : 0.0f;
+        tau = ((float)idx63 - 1.0f + frac) * CTRL_DT;
+    }
+    else
+    {
+        tau = (float)idx63 * CTRL_DT;
+    }
+    L   = R * tau;
+
+    printf("[IDENT] RESULT: R=%.3f ohm  tau=%.3f ms  L=%.2f mH  (Isteady=%.4fA, %u pts)\r\n",
+           R, tau * 1000.0f, L * 1000.0f, i_steady, (unsigned)n);
+    printf("[IDENT] 当前固件用的是 MOTOR_R_OHM=%.2f  MOTOR_L_H=%.4f\r\n",
+           (float)MOTOR_R_OHM, (float)MOTOR_L_H);
+}

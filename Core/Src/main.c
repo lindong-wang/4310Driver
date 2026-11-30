@@ -102,9 +102,9 @@ static void Display_Task(void);
  * ========================================================================== */
 #define DEMO_CTRL_MODE      0
 #define DEMO_OL_FREQ_HZ     5.0f          /* 开环电频率(Hz) */
-#define DEMO_OL_VOLT_PU     0.08f         /* 开环电压(标幺，相对 Vbus) */
+#define DEMO_OL_VOLT_PU     0.05f         /* 开环电压(标幺，相对 Vbus) */
 #define DEMO_IQ_A           0.15f         /* 闭环电流模式下的 iq 给定(A) */
-#define DEMO_SPEED_RAD_S    15.0f          /* 速度模式给定(rad/s 机械) */
+#define DEMO_SPEED_RAD_S    3.0f          /* 速度模式给定(rad/s 机械) */
 
 /* 上电是否做 d 轴对齐：位置/速度/MIT 模式必须做；纯开环调试可以不做        */
 #define RUN_ALIGN_ON_BOOT   1
@@ -187,9 +187,9 @@ int main(void)
 #if RUN_ALIGN_ON_BOOT
   /* 只有用到编码器的模式才做上电对齐；停机(0)/开环(5)不对齐，
      这样"只接 ST-Link 上电"或"上电停机"时电机完全不动。              */
-  if ((ctrl_mode == 1) || (ctrl_mode == 2) || (ctrl_mode == 3) || (ctrl_mode == 6))
+  if ((DEMO_CTRL_MODE == 1) || (DEMO_CTRL_MODE == 2) || (DEMO_CTRL_MODE == 3) || (DEMO_CTRL_MODE == 4) || (DEMO_CTRL_MODE == 6))
   {
-    Motor_Align(0.30f, 1500);
+    Motor_Align(0.12f, 1500);
   }
 #endif
 
@@ -230,7 +230,13 @@ int main(void)
   {
     target_speed = DEMO_SPEED_RAD_S;
   }
-  foc_enable = 1;
+  else if (ctrl_mode == 7)
+  {
+    /* 参数辨识：阻塞执行，内部已关输出，跑完停在停机状态 */
+    Ident_Run();
+    ctrl_mode = 0;
+  }
+  if (DEMO_CTRL_MODE != 7) { foc_enable = 1; }
 
   HAL_TIM_Base_Start_IT(&htim2);
   HAL_UART_Receive_IT(&huart1, &UART_RX_BUFFER[0], 1);

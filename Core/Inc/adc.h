@@ -58,5 +58,7 @@ uint16_t Disp_Pop(int16_t *dst, uint16_t max);/* 取波形数据，每点 4 个 int16 */
 }
 #endif
 
+void Ident_Run(void);
+
 #endif /* __ADC_H__ */
 

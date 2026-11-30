@@ -332,6 +332,7 @@ void Motor_Align(float volt_pu, uint16_t hold_ms)
   /* 4) 记录电角度零点 */
   Encoder_SetZero();
 
+
   SVPWM_Set_Duty(0.0f, 0.0f, 0.0f, &du, &dv, &dw);
   PWM_Set_Compare(du, dv, dw);
   HAL_Delay(50);
