@@ -19,6 +19,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "adc.h"
+#include "usart.h"
 
 #include "PID.h"
 #include "LowPassFilter.h"
@@ -259,17 +260,41 @@ static void Motor_OuterLoop(void)
     }
 
     /* ---- 外环：输出 iq 给定 ---- */
+    /* ---- 串口指令执行：SPEED:xx / POSITION:xx / TORQUE:xx ---- */
+    if (CMD.CMD_Type != CMD_NONE)
+    {
+        if (CMD.CMD_Type == CMD_SPEED)    { ctrl_mode = 2; target_speed    = CMD.Target; }
+        if (CMD.CMD_Type == CMD_POSITION) { ctrl_mode = 1; target_position = CMD.Target; }
+        if (CMD.CMD_Type == CMD_TORQUE)   { ctrl_mode = 4; Target_q        = CMD.Target; }
+        PWM_Enable();          /* 模式0 会关掉 MOE，这里必须重新打开 */
+        CMD.CMD_Type = CMD_NONE;
+    }
+
     switch (ctrl_mode)
     {
-        case 1:     /* 位置模式（串级：位置 -> 速度 -> 电流） */
+        case 1:     /* 位置模式：位置误差直接给电流（P + 阻尼 + 摩擦补偿） */
             {
-                float speed_ref = Position_Loop(&PID_Position, target_position, Motor_Angle);
-                iq_ref = Speed_Loop(&PID_Speed, speed_ref, Filter_Speed);
+                float err_deg = target_position - Motor_Angle;
+                if (fabsf(err_deg) < 2.0f)
+                {
+                    iq_ref = 0.0f;                                  /* 死区 */
+                }
+                else
+                {
+                    iq_ref = 0.0060f * err_deg                      /* A / 度 */
+                           - 0.020f  * Filter_Speed;                /* 速度阻尼 */
+                    if (err_deg > 0.0f) iq_ref += 0.045f;           /* 静摩擦 */
+                    else                iq_ref -= 0.045f;
+                }
+                if (iq_ref >  0.60f) iq_ref =  0.60f;
+                if (iq_ref < -0.60f) iq_ref = -0.60f;
             }
             break;
 
         case 2:     /* 速度模式 */
             iq_ref = Speed_Loop(&PID_Speed, target_speed, Filter_Speed);
+            if (target_speed > 0.05f)       iq_ref += 0.050f;
+            else if (target_speed < -0.05f) iq_ref -= 0.050f;
             break;
 
         case 3:     /* MIT 模式 */
@@ -299,7 +324,7 @@ static void Motor_OuterLoop(void)
                 ref = s_pos0 + 25.0f * arm_sin_f32(6.28318531f * 1.0f * ((float)s_k * 0.001f));
                 s_k++;
 
-                speed_ref = Position_Loop(&PID_Position, ref, Motor_Angle);
+                speed_ref = Position_Loop(&PID_Position, ref, Motor_Angle) * 0.0174533f;
                 iq_ref    = Speed_Loop(&PID_Speed, speed_ref, Filter_Speed);
             }
             break;
@@ -623,7 +648,7 @@ void HAL_ADC_MspInit(ADC_HandleTypeDef* adcHandle)
     __HAL_LINKDMA(adcHandle,DMA_Handle,hdma_adc1);
 
     /* ADC1 interrupt Init */
-    HAL_NVIC_SetPriority(ADC1_2_IRQn, 0, 0);
+    HAL_NVIC_SetPriority(ADC1_2_IRQn, 1, 0);
     HAL_NVIC_EnableIRQ(ADC1_2_IRQn);
   /* USER CODE BEGIN ADC1_MspInit 1 */
 
@@ -660,7 +685,7 @@ void HAL_ADC_MspInit(ADC_HandleTypeDef* adcHandle)
     HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
     /* ADC2 interrupt Init */
-    HAL_NVIC_SetPriority(ADC1_2_IRQn, 0, 0);
+    HAL_NVIC_SetPriority(ADC1_2_IRQn, 1, 0);
     HAL_NVIC_EnableIRQ(ADC1_2_IRQn);
   /* USER CODE BEGIN ADC2_MspInit 1 */
 

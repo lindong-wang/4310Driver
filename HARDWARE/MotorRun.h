@@ -86,5 +86,6 @@ void SVPWM_Set_Duty(float d, float q, float theta, float *du, float *dv, float *
 void SVPWM_AlphaBeta(float alpha, float beta, float *du, float *dv, float *dw);
 void PWM_Set_Compare(float du, float dv, float dw);
 void PWM_Disable(void);
+void PWM_Enable(void);
 
 #endif

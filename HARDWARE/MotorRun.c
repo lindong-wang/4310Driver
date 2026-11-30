@@ -120,6 +120,12 @@ void PWM_Disable(void)
   TIM1->BDTR &= ~TIM_BDTR_MOE;
 }
 
+/* 重新打开六路输出：模式 0 的 FOC_Stop 会关掉 MOE，切回闭环时必须打开 */
+void PWM_Enable(void)
+{
+  TIM1->BDTR |= TIM_BDTR_MOE;
+}
+
 /* ------------------------------------------------------------------------- */
 /*  FOC 初始化                                                                */
 /* ------------------------------------------------------------------------- */
@@ -179,6 +185,7 @@ void FOC_SetOpenLoop(float freq_hz, float volt_pu)
 void FOC_SetClosedLoop(void)
 {
   FOC.Mode = 0;
+  PWM_Enable();
   PID_Reset(&s_pid_d);
   PID_Reset(&s_pid_q);
 }

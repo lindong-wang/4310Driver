@@ -187,7 +187,7 @@ int main(void)
 #if RUN_ALIGN_ON_BOOT
   /* 只有用到编码器的模式才做上电对齐；停机(0)/开环(5)不对齐，
      这样"只接 ST-Link 上电"或"上电停机"时电机完全不动。              */
-  if ((DEMO_CTRL_MODE == 1) || (DEMO_CTRL_MODE == 2) || (DEMO_CTRL_MODE == 3) || (DEMO_CTRL_MODE == 4) || (DEMO_CTRL_MODE == 6))
+  if ((DEMO_CTRL_MODE == 0) || (DEMO_CTRL_MODE == 1) || (DEMO_CTRL_MODE == 2) || (DEMO_CTRL_MODE == 3) || (DEMO_CTRL_MODE == 4) || (DEMO_CTRL_MODE == 6))
   {
     Motor_Align(0.12f, 1500);
   }
@@ -196,7 +196,7 @@ int main(void)
   /* 外环参数（电流环在 FOC_Init 里已按电机参数算好）
    * 速度环输出 = iq 给定(A)，位置环输出 = 速度给定(rad/s)                 */
   PID_Init(&PID_Speed,    0.02f, 0.20f, 0.0f, 0.001f,  I_MAX_A, -I_MAX_A);
-  PID_Init(&PID_Position, 2.0f, 0.50f, 0.0f, 0.001f,  40.0f, -40.0f);
+  PID_Init(&PID_Position, 2.0f, 0.50f, 0.0f, 0.001f,  80.0f, -80.0f);
   PID_Init(&PID_Torque_d, 0.00f, 0.00f, 0.0f, CTRL_DT, I_MAX_A, -I_MAX_A);
   PID_Init(&PID_Torque_q, 0.00f, 0.00f, 0.0f, CTRL_DT, I_MAX_A, -I_MAX_A);
   MIT_Init(&MIT, 0.05f, 0.035f, 0.0f, I_MAX_A, -I_MAX_A);
