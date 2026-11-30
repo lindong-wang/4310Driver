@@ -196,10 +196,10 @@ int main(void)
   /* 外环参数（电流环在 FOC_Init 里已按电机参数算好）
    * 速度环输出 = iq 给定(A)，位置环输出 = 速度给定(rad/s)                 */
   PID_Init(&PID_Speed,    0.02f, 0.20f, 0.0f, 0.001f,  I_MAX_A, -I_MAX_A);
-  PID_Init(&PID_Position, 2.0f, 0.50f, 0.0f, 0.001f,  80.0f, -80.0f);
+  PID_Init(&PID_Position, 0.006f, 0.002f, 0.0f, 0.001f,  0.6f, -0.6f);   /* A/度，积分很小避免饱和 */
   PID_Init(&PID_Torque_d, 0.00f, 0.00f, 0.0f, CTRL_DT, I_MAX_A, -I_MAX_A);
   PID_Init(&PID_Torque_q, 0.00f, 0.00f, 0.0f, CTRL_DT, I_MAX_A, -I_MAX_A);
-  MIT_Init(&MIT, 0.05f, 0.035f, 0.0f, I_MAX_A, -I_MAX_A);
+  MIT_Init(&MIT, 0.020f, 0.060f, 0.0f, 0.8f, -0.8f);   /* 柔和，限幅 0.8A */
 
 #if BOOT_INFO
   /* 一句话自检：母线电压 / 三相零偏 / 编码器角 / 模式 / DRV8323 故障寄存器 */

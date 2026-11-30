@@ -272,29 +272,12 @@ static void Motor_OuterLoop(void)
 
     switch (ctrl_mode)
     {
-        case 1:     /* 位置模式：位置误差直接给电流（P + 阻尼 + 摩擦补偿） */
-            {
-                float err_deg = target_position - Motor_Angle;
-                if (fabsf(err_deg) < 2.0f)
-                {
-                    iq_ref = 0.0f;                                  /* 死区 */
-                }
-                else
-                {
-                    iq_ref = 0.0060f * err_deg                      /* A / 度 */
-                           - 0.020f  * Filter_Speed;                /* 速度阻尼 */
-                    if (err_deg > 0.0f) iq_ref += 0.045f;           /* 静摩擦 */
-                    else                iq_ref -= 0.045f;
-                }
-                if (iq_ref >  0.60f) iq_ref =  0.60f;
-                if (iq_ref < -0.60f) iq_ref = -0.60f;
-            }
+        case 1:     /* 位置模式：纯 PID，误差(度) -> iq(A) */
+            iq_ref = PID_Calculate(&PID_Position, target_position - Motor_Angle);
             break;
 
         case 2:     /* 速度模式 */
             iq_ref = Speed_Loop(&PID_Speed, target_speed, Filter_Speed);
-            if (target_speed > 0.05f)       iq_ref += 0.050f;
-            else if (target_speed < -0.05f) iq_ref -= 0.050f;
             break;
 
         case 3:     /* MIT 模式 */
