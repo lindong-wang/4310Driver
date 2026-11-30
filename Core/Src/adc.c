@@ -266,6 +266,7 @@ static void Motor_OuterLoop(void)
         if (CMD.CMD_Type == CMD_SPEED)    { ctrl_mode = 2; target_speed    = CMD.Target; }
         if (CMD.CMD_Type == CMD_POSITION) { ctrl_mode = 1; target_position = CMD.Target; }
         if (CMD.CMD_Type == CMD_TORQUE)   { ctrl_mode = 4; Target_q        = CMD.Target; }
+        if (CMD.CMD_Type == CMD_MIT)      { ctrl_mode = 3; target_position = CMD.Target; }
         PWM_Enable();          /* 模式0 会关掉 MOE，这里必须重新打开 */
         CMD.CMD_Type = CMD_NONE;
     }

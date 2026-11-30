@@ -183,6 +183,10 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
       {
         CMD.CMD_Type = CMD_POSITION;
       }
+      else if(sscanf((char *)UART_RX_BUFFER, "MIT:%f", &CMD.Target) == 1)
+      {
+        CMD.CMD_Type = CMD_MIT;
+      }
       else if(sscanf((char *)UART_RX_BUFFER, "TORQUE:%f", &CMD.Target) == 1)
       {
         CMD.CMD_Type = CMD_TORQUE;
